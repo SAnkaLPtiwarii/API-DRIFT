@@ -1,0 +1,107 @@
+# Local development:   docker compose up -d db redis        (then run backend/frontend with npm)
+# Full stack:          docker compose up -d --build         (UI on http://localhost:8080)
+# Scale workers:       docker compose up -d --scale worker=4
+# + LLM tracing UI:    docker compose --profile observability up -d   (Langfuse on http://localhost:3000)
+
+x-backend: &backend
+  build: ./backend
+  restart: unless-stopped
+  env_file:
+    - path: ./backend/.env
+      required: false
+  environment: &backend-env
+    DATABASE_URL: postgres://drift:drift_dev_password@db:5432/drift_db
+    REDIS_URL: redis://redis:6379
+    EMBEDDED_WORKER: "false"
+    CORS_ORIGINS: http://localhost:8080
+    APP_BASE_URL: http://localhost:8080
+    # The local stack is served over plain http. Remove this line when you put it behind HTTPS.
+    COOKIE_SECURE: "false"
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: api-drift-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: drift
+      POSTGRES_PASSWORD: drift_dev_password
+      POSTGRES_DB: drift_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - drift_pgdata:/var/lib/postgresql/data
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drift -d drift_db"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: api-drift-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - drift_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    <<: *backend
+    ports:
+      - "4000:4000"
+
+  worker:
+    <<: *backend
+    command: ["node", "dist/worker.js"]
+    healthcheck:
+      disable: true
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  langfuse-db:
+    image: postgres:16-alpine
+    profiles: ["observability"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse_dev_password
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_pgdata:/var/lib/postgresql/data
+
+  langfuse:
+    image: langfuse/langfuse:2
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      - langfuse-db
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse_dev_password@langfuse-db:5432/langfuse
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: change-me-local-only
+      SALT: change-me-local-only
+      TELEMETRY_ENABLED: "false"
+
+volumes:
+  drift_pgdata:
+  drift_redisdata:
+  langfuse_pgdata:

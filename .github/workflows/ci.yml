@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: drift
+          POSTGRES_PASSWORD: drift
+          POSTGRES_DB: drift
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U drift" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://drift:drift@localhost:5432/drift
+      REDIS_URL: redis://localhost:6379
+      INGEST_API_KEY: ci-key
+      REFERENCE_ENVIRONMENT: uat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Smoke test (schema, queue, snapshot flow, no AI key)
+        run: |
+          node dist/server.js &
+          for i in $(seq 1 30); do curl -sf localhost:4000/api/health && break; sleep 1; done
+          post() { curl -sf -X POST 'localhost:4000/api/snapshots?sync=true' -H 'content-type: application/json' -H 'x-api-key: ci-key' -d "$1"; }
+          post '{"service":"ci","environment":"uat","method":"GET","endpoint":"/x/1","status":200,"body":{"id":1}}' | grep -q no_baseline
+          post '{"service":"ci","environment":"prod","method":"GET","endpoint":"/x/2","status":200,"body":{"id":"2"}}' | grep -q investigated
+          curl -sf localhost:4000/metrics | grep -q drift_http_request_duration_seconds
+          kill -TERM %1 && wait %1
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

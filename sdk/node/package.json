@@ -1,0 +1,11 @@
+{
+  "name": "@api-drift/agent",
+  "version": "1.0.0",
+  "description": "Reports API failures (with logs and stack), latency and response shapes to API Drift Detective",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "redact.js", "index.d.ts", "README.md"],
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}

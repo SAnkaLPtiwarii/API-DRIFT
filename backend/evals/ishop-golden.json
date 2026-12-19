@@ -1,0 +1,163 @@
+{
+  "name": "ishop-middleware golden set",
+  "service": "ishop-middleware",
+  "description": "Questions with a known correct source in the ishop-project knowledge base. A retrieval is a hit when any retrieved source label contains one of expectedSources (case-insensitive). Swagger route groups count only where the endpoint is actually documented in swagger-output.json.",
+  "questions": [
+    {
+      "id": "flight-search-controller",
+      "question": "Which controller function handles flight search?",
+      "expectedSources": [
+        "routes/flights.js"
+      ],
+      "answerContains": [
+        "getFlightSeachList"
+      ]
+    },
+    {
+      "id": "flight-cancel",
+      "question": "Which endpoint cancels a flight ticket?",
+      "expectedSources": [
+        "routes/flights.js",
+        "swagger-output.json /flights/"
+      ],
+      "answerContains": [
+        "cancel-ticket"
+      ]
+    },
+    {
+      "id": "egift-trending",
+      "question": "What API returns trending gift voucher products?",
+      "expectedSources": [
+        "routes/eGift.js"
+      ],
+      "answerContains": [
+        "getTrendingProducts"
+      ]
+    },
+    {
+      "id": "egift-cart",
+      "question": "How do I add an eGift product to the cart?",
+      "expectedSources": [
+        "routes/eGift.js",
+        "swagger-output.json /e-gift/"
+      ],
+      "answerContains": [
+        "addProductsToCart"
+      ]
+    },
+    {
+      "id": "points-balance",
+      "question": "Which endpoint fetches the customer's reward points balance?",
+      "expectedSources": [
+        "routes/points.js"
+      ],
+      "answerContains": [
+        "fetch-points-balance"
+      ]
+    },
+    {
+      "id": "lounge-sites",
+      "question": "How do I get the list of airport lounge sites?",
+      "expectedSources": [
+        "routes/lounge.js"
+      ],
+      "answerContains": [
+        "loungeSites"
+      ]
+    },
+    {
+      "id": "offer-validation",
+      "question": "Which route validates an offer from the offer engine?",
+      "expectedSources": [
+        "routes/offerEngine.js"
+      ],
+      "answerContains": [
+        "getOfferValidation"
+      ]
+    },
+    {
+      "id": "order-pdf",
+      "question": "Which endpoint downloads the order PDF?",
+      "expectedSources": [
+        "routes/order.js",
+        "swagger-output.json /order/"
+      ],
+      "answerContains": [
+        "getPDF"
+      ]
+    },
+    {
+      "id": "bus-cities",
+      "question": "Which API returns bus city suggestions?",
+      "expectedSources": [
+        "routes/elastic.js",
+        "swagger-output.json /bus/",
+        "swagger-output.json /elastic/"
+      ],
+      "answerContains": [
+        "bus/cities"
+      ]
+    },
+    {
+      "id": "cashback-otp",
+      "question": "How is the OTP resent for a cashback order?",
+      "expectedSources": [
+        "routes/cashback.js"
+      ],
+      "answerContains": [
+        "resendOtp"
+      ]
+    },
+    {
+      "id": "fare-calendar-trip-type",
+      "question": "For which trip type is the fare calendar API called?",
+      "expectedSources": [
+        "FARE_CALENDAR"
+      ],
+      "answerContains": [
+        "one way"
+      ]
+    },
+    {
+      "id": "fare-calendar-response",
+      "question": "Which field of the fare calendar response holds the monthly fares?",
+      "expectedSources": [
+        "FARE_CALENDAR"
+      ],
+      "answerContains": [
+        "lstMonths"
+      ]
+    },
+    {
+      "id": "hotel-map-categories",
+      "question": "What landmark categories does the hotel location map show?",
+      "expectedSources": [
+        "hotel-location-map/README.md"
+      ],
+      "answerContains": [
+        "restaurants"
+      ]
+    },
+    {
+      "id": "hotel-components",
+      "question": "Which hotel booking page components were built?",
+      "expectedSources": [
+        "COMPLETION_STATUS.md",
+        "HOTEL_COMPONENTS_SUMMARY.md"
+      ],
+      "answerContains": [
+        "explore stays"
+      ]
+    },
+    {
+      "id": "ga4-tracking",
+      "question": "How is Google Analytics 4 event tracking implemented in the frontend?",
+      "expectedSources": [
+        "GA4",
+        "GA_",
+        "GOOGLE_ANALYTICS"
+      ],
+      "answerContains": []
+    }
+  ]
+}
